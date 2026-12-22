@@ -85,6 +85,8 @@ func TestEveryVendorsOverflow(t *testing.T) {
 		{400, "prompt too long; exceeded max context length by 100 tokens"},
 		{400, "Range of input length should be [1, 98304]"},
 		{400, "token limit exceeded"},
+		// OpenKodo's generic refusal at its window (#11046)
+		{400, "The model could not process this request. Check the input length and parameters, then retry."},
 		// Chinese that names the input, not the context (#4420, MYCF711)
 		{400, "内容太长了，请精简输入或开启新对话"},
 		{400, `{"error":{"code":"1261","message":"Prompt 超长"}}`},
@@ -108,6 +110,16 @@ func TestEveryVendorsOverflow(t *testing.T) {
 	// a rate limit worded with tokens is still one
 	if tooLong(429, "Too many tokens, please wait before trying again.") {
 		t.Error("a rate limit taken for a conversation too long")
+	}
+	// either half of OpenKodo's refusal alone (#11046) is also said of a
+	// request refused for its parameters
+	for _, msg := range []string{
+		"The model could not process this request. Check the parameters, then retry.",
+		"Check the input length and parameters, then retry.",
+	} {
+		if tooLong(400, msg) {
+			t.Errorf("%q taken for a conversation too long", msg)
+		}
 	}
 }
 
